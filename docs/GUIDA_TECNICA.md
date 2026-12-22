@@ -44,9 +44,11 @@ Lo stato è un unico oggetto in `main.js`: ID disponibili, pagina corrente, noti
 
 ## Scelte da saper spiegare
 
-**Perché il Repository Pattern?** Il resto dell'app chiede "le notizie" senza sapere da dove arrivano. Se l'API cambia, si modifica un solo file. Nei test si passa al costruttore un client finto, quindi non serve la rete.
+**Perché il Repository Pattern?** Il resto dell'app chiede "le notizie" senza sapere da dove arrivano. Se l'API cambia, si modifica un solo file. Nei test si passa al costruttore un client finto (Dependency Injection), quindi non serve la rete.
 
-**Perché un Singleton con i moduli ES?** Un modulo viene eseguito una volta sola: chi importa `config` riceve sempre lo stesso oggetto. `Object.freeze` impedisce di modificarlo per errore.
+**Quali sono i suoi limiti?** Aggiunge un livello in più tra la pagina e l'API: per una sola richiesta sarebbe eccessivo. Qui conviene perché la classe gestisce due endpoint, la cache, i dati mancanti e gli errori parziali. Inoltre contiene sia le richieste sia la cache: se crescessero molto, andrebbero separate.
+
+**Perché un Singleton con i moduli ES?** Un modulo viene eseguito una volta sola: chi importa `config` riceve sempre lo stesso oggetto. `Object.freeze` impedisce di modificarlo per errore. Il limite è che tutti i file dipendono dallo stesso oggetto: per questo contiene solo impostazioni fisse e non lo stato dell'app.
 
 **Perché `Promise.allSettled` e non `Promise.all`?** Con `Promise.all` basta una richiesta fallita per perdere tutte e 10 le notizie. `Promise.allSettled` aspetta tutte le risposte e permette di tenere quelle riuscite.
 

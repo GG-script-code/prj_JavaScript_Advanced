@@ -90,9 +90,9 @@ The main flows and design choices are explained in Italian in the [technical gui
 
 ### Design patterns used
 
-1. **Repository Pattern** (`HackerNewsRepository.js`): all calls to the Hacker News API are in one class, and the rest of the app asks it for stories without knowing about URLs, Axios or the cache. If the API changes, only this file changes. The Axios client is passed to the constructor, so tests can replace it with a fake one and never use the network.
+1. **Repository Pattern** (`HackerNewsRepository.js`): all calls to the Hacker News API are in one class, and the rest of the app asks it for stories without knowing about URLs, Axios or the cache. If the API changes, only this file changes. The Axios client is passed to the constructor, so tests can replace it with a fake one and never use the network. The cost is one more layer to read, which would not be worth it for a single request.
 
-2. **Singleton via ES modules** (`config.js`): a module runs only once, so every file that imports `config` receives the same frozen object. This gives one shared configuration without writing a dedicated class.
+2. **Singleton via ES modules** (`config.js`): a module runs only once, so every file that imports `config` receives the same frozen object. This gives one shared configuration without writing a dedicated class. The limit is that every file depends on the same object, so it only holds fixed settings, never data that changes.
 
 ### Key technical decisions
 
