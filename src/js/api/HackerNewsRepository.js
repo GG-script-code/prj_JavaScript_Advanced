@@ -5,6 +5,11 @@ import { buildCacheKey, CACHE_KEY_PREFIX, isCacheValid } from '@/js/utils/cache.
 import { getDiscussionUrl } from '@/js/utils/sanitize.js';
 
 const CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes
+const MAX_UNIX_TIME = 8.64e12; // Latest date JavaScript can represent, in seconds
+
+function normalizeTime(time) {
+  return Number.isFinite(time) && time > 0 && time <= MAX_UNIX_TIME ? time : null;
+}
 
 export class HackerNewsRepository {
   constructor(client = axios, cacheEnabled = true) {
@@ -27,9 +32,9 @@ export class HackerNewsRepository {
     if (!data || data.deleted) return null;
     return {
       id: data.id,
-      title: data.title || 'Senza titolo',
+      title: typeof data.title === 'string' && data.title ? data.title : 'Senza titolo',
       url: data.url || getDiscussionUrl(data.id),
-      time: Number.isFinite(data.time) ? data.time : null,
+      time: normalizeTime(data.time),
     };
   }
 
@@ -40,7 +45,7 @@ export class HackerNewsRepository {
     if (this.cacheEnabled) {
       const cacheKey = buildCacheKey(ids.join(','));
       const cached = safeGet(cacheKey);
-      if (cached && isCacheValid(cached.timestamp, CACHE_TTL_MS)) {
+      if (isCacheValid(cached?.timestamp, CACHE_TTL_MS) && Array.isArray(cached.stories)) {
         return { stories: cached.stories, failedCount: 0 };
       }
     }

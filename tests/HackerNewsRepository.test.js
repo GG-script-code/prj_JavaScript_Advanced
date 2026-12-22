@@ -87,6 +87,12 @@ describe('HackerNewsRepository', () => {
       expect(story.url).toBeNull();
     });
 
+    it.each([undefined, null, '', 42, {}])('replaces the invalid title %j', async (title) => {
+      mockClient.get.mockResolvedValueOnce({ data: { id: 1, title, time: 123 } });
+      const story = await repo.getStoryDetails(1);
+      expect(story.title).toBe('Senza titolo');
+    });
+
     it('returns null when server returns null', async () => {
       mockClient.get.mockResolvedValueOnce({ data: null });
       const story = await repo.getStoryDetails(999);
@@ -99,7 +105,7 @@ describe('HackerNewsRepository', () => {
       expect(story).toBeNull();
     });
 
-    it.each([undefined, null, 'not-a-date', NaN])(
+    it.each([undefined, null, 'not-a-date', NaN, -1, 1e15])(
       'normalizes the missing or invalid time %j to null',
       async (time) => {
         mockClient.get.mockResolvedValueOnce({ data: { id: 1, title: 'No date', time } });
@@ -259,6 +265,14 @@ describe('HackerNewsRepository', () => {
         'tongue:cache:page:12',
         'tongue:theme',
       ]);
+    });
+
+    it('ignores a cache entry without a list of stories', async () => {
+      localStorageMock.setItem('tongue:cache:page:1', JSON.stringify({ timestamp: Date.now() }));
+      mockClient.get.mockResolvedValue({ data: { id: 1, title: 'New', time: 1 } });
+
+      const { stories } = await new HackerNewsRepository(mockClient, true).getStoriesBatch([1]);
+      expect(stories.map((story) => story.id)).toEqual([1]);
     });
 
     it('does not cache when cache is disabled', async () => {

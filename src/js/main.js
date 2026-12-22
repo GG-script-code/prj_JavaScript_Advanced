@@ -109,6 +109,9 @@ async function loadNextPage() {
 
     updatePartialNotice();
     applyFiltersAndRender();
+    if (state.loadedStories.length === 0) {
+      showLoadError('Nessuna news disponibile al momento.');
+    }
   } catch (error) {
     showLoadError('Errore nel caricamento delle news. Riprova più tardi.');
     console.error('Load error:', error);

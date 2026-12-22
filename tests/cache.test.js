@@ -13,6 +13,10 @@ describe('cache utils', () => {
       expect(isCacheValid(now - 20_000, 10_000)).toBe(false);
     });
 
+    it('returns false for a timestamp in the future', () => {
+      expect(isCacheValid(Date.now() + 60_000, 10_000)).toBe(false);
+    });
+
     it('returns false for null or invalid timestamp', () => {
       expect(isCacheValid(null, 10_000)).toBe(false);
       expect(isCacheValid('not-a-number', 10_000)).toBe(false);

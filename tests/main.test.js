@@ -119,9 +119,16 @@ describe('main', () => {
     status = getElement('#load-status');
     refresh.style.display = 'inline-block';
 
-    api = { ids: range(1, 25), idsFail: false, itemsFail: false, failedIds: [], gate: null };
+    api = {
+      ids: range(1, 25),
+      idsFail: false,
+      itemsFail: false,
+      failedIds: [],
+      missingIds: [],
+      gate: null,
+    };
     get.mockReset().mockImplementation(async (url) => {
-      const { ids, idsFail, itemsFail, failedIds, gate } = api;
+      const { ids, idsFail, itemsFail, failedIds, missingIds, gate } = api;
       await gate;
       if (url.includes('newstories')) {
         if (idsFail) throw new Error('Network error');
@@ -129,6 +136,7 @@ describe('main', () => {
       }
       const id = Number(url.match(/item\/(\d+)/)[1]);
       if (itemsFail || failedIds.includes(id)) throw new Error('Network error');
+      if (missingIds.includes(id)) return { data: null };
       return { data: { id, title: `Story ${id}`, time: 1700000000 - id } };
     });
   });
@@ -184,6 +192,17 @@ describe('main', () => {
       await flush();
       expect(screen.ids).toEqual(range(1, 10));
       expectReady();
+    });
+
+    it('shows a message when the first stories do not exist, and can load the next ones', async () => {
+      api.missingIds = range(1, 10);
+      await start();
+      expect(screen.error).toContain('Nessuna news');
+      expectReady();
+
+      loadMore.click();
+      await flush();
+      expect(screen).toEqual({ ids: range(11, 20), error: null });
     });
 
     it('hides Load More when there is only one page', async () => {
