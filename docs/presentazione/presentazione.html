@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Tongue - Hacker News Reader</title>
+    <style>
+      @page {
+        size: 1280px 720px;
+        margin: 0;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      body {
+        font:
+          24px/1.45 'Segoe UI',
+          system-ui,
+          sans-serif;
+        color: #1a1a1a;
+      }
+      .slide {
+        position: relative;
+        width: 1280px;
+        height: 720px;
+        padding: 64px 80px;
+        overflow: hidden;
+        background: #fff;
+        break-after: page;
+      }
+      .slide:last-child {
+        break-after: auto;
+      }
+      .big {
+        font-size: 29px;
+      }
+      .big pre {
+        font-size: 23px;
+      }
+      h1 {
+        font-size: 84px;
+        line-height: 1.1;
+        letter-spacing: -0.02em;
+      }
+      h2 {
+        margin-bottom: 36px;
+        font-size: 42px;
+        line-height: 1.2;
+        letter-spacing: -0.01em;
+      }
+      h3 {
+        margin-bottom: 6px;
+        font-size: 1.05em;
+      }
+      p + p {
+        margin-top: 14px;
+      }
+      a {
+        color: #4f56e8;
+      }
+      ul {
+        padding-left: 28px;
+      }
+      li + li {
+        margin-top: 14px;
+      }
+      li::marker {
+        color: #4f56e8;
+      }
+      code {
+        font:
+          0.88em Consolas,
+          monospace;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      td,
+      th {
+        padding: 13px 16px 13px 0;
+        border-bottom: 1px solid #d9dce1;
+        text-align: left;
+        vertical-align: top;
+      }
+      .muted {
+        color: #5b6270;
+      }
+      .cols {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 56px;
+      }
+      .dark {
+        background: #1a1a1a;
+        color: #f5f5f5;
+      }
+      .dark a {
+        color: #9499ff;
+      }
+      .dark .muted {
+        color: #b3b8c2;
+      }
+      .number {
+        position: absolute;
+        right: 80px;
+        bottom: 32px;
+        font-size: 16px;
+        color: #5b6270;
+      }
+      .shot {
+        display: block;
+        width: 100%;
+        border: 1px solid #d9dce1;
+        border-radius: 10px;
+      }
+      .flow {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 20px;
+        margin-bottom: 36px;
+      }
+      .flow div {
+        padding: 22px;
+        border-radius: 10px;
+        background: #eef0fd;
+        font-size: 21px;
+      }
+      pre {
+        padding: 24px 28px;
+        border-radius: 10px;
+        background: #1a1a1a;
+        color: #f5f5f5;
+        font:
+          19px/1.55 Consolas,
+          monospace;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="slide dark">
+      <img src="../../src/img/logo.svg" alt="" width="96" style="margin: 90px 0 36px" />
+      <h1>Tongue</h1>
+      <p style="margin-top: 14px; font-size: 36px">Lettore di notizie da Hacker News</p>
+      <p class="muted" style="margin-top: 90px">
+        Progetto JavaScript Advanced &middot; GG-script-code
+      </p>
+    </section>
+
+    <section class="slide big">
+      <h2>Obiettivo: le ultime notizie tech, facili da consultare</h2>
+      <div class="cols">
+        <div>
+          <h3>Il contesto</h3>
+          <p>
+            Tongue è un'azienda editoriale immaginaria che vuole offrire notizie in modo veloce e
+            chiaro.
+          </p>
+        </div>
+        <div>
+          <h3>La richiesta</h3>
+          <ul>
+            <li>Leggere le ultime notizie dall'API di Hacker News</li>
+            <li>Mostrare titolo, link e data di pubblicazione</li>
+            <li>Partire da 10 notizie e caricarne altre 10 a ogni clic</li>
+          </ul>
+        </div>
+      </div>
+      <span class="number">2</span>
+    </section>
+
+    <section class="slide">
+      <h2>Cosa può fare l'utente</h2>
+      <div style="display: grid; grid-template-columns: 1fr 290px; gap: 80px">
+        <table>
+          <tr>
+            <th>Leggere</th>
+            <td>Il titolo apre l'articolo originale in una nuova scheda</td>
+          </tr>
+          <tr>
+            <th>Continuare</th>
+            <td>"Carica altre news" aggiunge 10 notizie alla volta</td>
+          </tr>
+          <tr>
+            <th>Cercare</th>
+            <td>Filtra per titolo le notizie già caricate</td>
+          </tr>
+          <tr>
+            <th>Ordinare</th>
+            <td>Ordine di Hacker News oppure titolo A-Z e Z-A</td>
+          </tr>
+          <tr>
+            <th>Aggiornare</th>
+            <td>Riparte dalle notizie più recenti</td>
+          </tr>
+          <tr>
+            <th>Scegliere il tema</th>
+            <td>Chiaro o scuro, con la preferenza salvata</td>
+          </tr>
+        </table>
+        <img
+          class="shot"
+          src="app-mobile.png"
+          alt="L'applicazione su uno schermo da telefono"
+          style="height: 490px; object-fit: cover; object-position: top"
+        />
+      </div>
+      <span class="number">3</span>
+    </section>
+
+    <section class="slide">
+      <h2>L'applicazione nei due temi</h2>
+      <div class="cols" style="gap: 32px">
+        <div>
+          <img class="shot" src="../app-light.png" alt="Applicazione con tema chiaro" />
+          <p class="muted" style="margin-top: 14px">Tema chiaro</p>
+        </div>
+        <div>
+          <img class="shot" src="../app-dark.png" alt="Applicazione con tema scuro" />
+          <p class="muted" style="margin-top: 14px">Tema scuro</p>
+        </div>
+      </div>
+      <span class="number">4</span>
+    </section>
+
+    <section class="slide big">
+      <h2>Tecnologie: poche e con un compito preciso</h2>
+      <table>
+        <tr>
+          <th style="width: 280px">JavaScript ES6+</th>
+          <td>Tutta l'applicazione, con moduli ES nativi e senza framework</td>
+        </tr>
+        <tr>
+          <th>Vite</th>
+          <td>Server di sviluppo e build finale</td>
+        </tr>
+        <tr>
+          <th>Axios</th>
+          <td>Richieste HTTP, con un limite di attesa di 10 secondi</td>
+        </tr>
+        <tr>
+          <th>Vitest</th>
+          <td>Test automatici</td>
+        </tr>
+        <tr>
+          <th>NPM</th>
+          <td>Gestione delle dipendenze</td>
+        </tr>
+        <tr>
+          <th>Netlify</th>
+          <td>Hosting gratuito dell'applicazione</td>
+        </tr>
+      </table>
+      <span class="number">5</span>
+    </section>
+
+    <section class="slide">
+      <h2>Architettura: ogni parte ha un solo compito</h2>
+      <div class="cols">
+        <pre>
+src/js/
+├── main.js
+├── config.js
+├── storage.js
+├── api/
+│   └── HackerNewsRepository.js
+├── ui/
+│   ├── NewsRenderer.js
+│   ├── LoadMoreButton.js
+│   └── ...
+└── utils/
+    ├── pagination.js
+    ├── sanitize.js
+    └── ...</pre>
+        <div>
+          <h3><code>main.js</code></h3>
+          <p>Tiene lo stato e collega le altre parti</p>
+          <h3 style="margin-top: 24px"><code>api/</code></h3>
+          <p>Chiede i dati e gestisce la cache</p>
+          <h3 style="margin-top: 24px"><code>ui/</code></h3>
+          <p>Aggiorna la pagina</p>
+          <h3 style="margin-top: 24px"><code>utils/</code></h3>
+          <p>Funzioni piccole, facili da testare</p>
+        </div>
+      </div>
+      <span class="number">6</span>
+    </section>
+
+    <section class="slide">
+      <h2>Repository Pattern: l'API è isolata in una sola classe</h2>
+      <div class="cols">
+        <pre>
+class HackerNewsRepository {
+  constructor(client = axios,
+              cacheEnabled = true)
+
+  getNewStoryIds()
+  getStoryDetails(id)
+  getStoriesBatch(ids)
+}</pre>
+        <ul>
+          <li>Il resto dell'app chiede le notizie senza sapere da dove arrivano</li>
+          <li>Se l'API cambia, si modifica un solo file</li>
+          <li>Nei test si passa un client finto: la rete non serve</li>
+        </ul>
+      </div>
+      <p style="margin-top: 40px">
+        <strong>Singleton con i moduli ES:</strong> <code>config.js</code> viene eseguito una volta
+        sola, quindi tutti i file usano la stessa configurazione.
+      </p>
+      <span class="number">7</span>
+    </section>
+
+    <section class="slide">
+      <h2>Dall'API alla pagina, 10 notizie alla volta</h2>
+      <div class="flow">
+        <div>
+          <h3>1. Elenco</h3>
+          <code>newstories.json</code> restituisce gli ID
+        </div>
+        <div>
+          <h3>2. Gruppo</h3>
+          Si prendono i 10 ID successivi
+        </div>
+        <div>
+          <h3>3. Dettagli</h3>
+          <code>item/{id}.json</code>, 10 richieste in parallelo
+        </div>
+        <div>
+          <h3>4. Pagina</h3>
+          Titolo, link e data nell'ordine dell'elenco
+        </div>
+      </div>
+      <h3>Se qualcosa va storto</h3>
+      <ul style="margin-top: 12px">
+        <li>
+          <code>Promise.allSettled</code> conserva le notizie arrivate anche se altre falliscono
+        </li>
+        <li>Un messaggio spiega il problema e si può riprovare</li>
+        <li>I titoli sono resi innocui e sono accettati solo link http e https</li>
+      </ul>
+      <span class="number">8</span>
+    </section>
+
+    <section class="slide">
+      <h2>158 test automatici sulle parti critiche</h2>
+      <div class="cols">
+        <ul>
+          <li>Prime 10 notizie, gruppi successivi e ordine originale</li>
+          <li>Errori totali e parziali, attesa massima, nuovi tentativi</li>
+          <li>Clic ripetuti e caricamenti contemporanei</li>
+          <li>Titoli e link pericolosi</li>
+          <li>Date mancanti e cache scaduta o danneggiata</li>
+        </ul>
+        <table>
+          <tr>
+            <th>Test superati</th>
+            <td>158 su 158</td>
+          </tr>
+          <tr>
+            <th>Versioni di Node.js</th>
+            <td>22, 24 e 26</td>
+          </tr>
+          <tr>
+            <th>Istruzioni coperte</th>
+            <td>80,33% in totale<br />100% per API e <code>utils/</code></td>
+          </tr>
+          <tr>
+            <th>Accessibilità (axe-core)</th>
+            <td>Nessuna violazione</td>
+          </tr>
+        </table>
+      </div>
+      <span class="number">9</span>
+    </section>
+
+    <section class="slide big">
+      <h2>Come si avvia e come si pubblica</h2>
+      <div class="cols">
+        <pre>
+npm install
+
+npm run dev       # sviluppo
+npm run test:run  # test
+npm run build     # versione finale</pre>
+        <div>
+          <p>Serve Node.js 22.12 o successivo della serie 22, 24, oppure 26 o successivo.</p>
+          <p>
+            Per Netlify le impostazioni sono in <code>netlify.toml</code>: esegue
+            <code>npm run build</code> e pubblica la cartella <code>dist/</code>.
+          </p>
+          <p>Non servono chiavi o variabili d'ambiente.</p>
+        </div>
+      </div>
+      <span class="number">10</span>
+    </section>
+
+    <section class="slide big">
+      <h2>Limiti noti</h2>
+      <ul>
+        <li>Ricerca e ordinamento valgono solo per le notizie già caricate</li>
+        <li>Serve la connessione: l'app non funziona offline</li>
+        <li>L'app non è stata provata con uno screen reader reale</li>
+        <li>Tema e pulsante "Torna su" sono stati controllati a mano, non con test automatici</li>
+      </ul>
+      <span class="number">11</span>
+    </section>
+
+    <section class="slide dark">
+      <h2 style="margin-top: 110px">Codice e applicazione</h2>
+      <p class="muted">Repository GitHub</p>
+      <p style="margin-top: 4px; font-size: 30px">
+        <a href="https://github.com/GG-script-code/prj_JavaScript_Advanced"
+          >https://github.com/GG-script-code/prj_JavaScript_Advanced</a
+        >
+      </p>
+      <p class="muted" style="margin-top: 44px">Applicazione online</p>
+      <p style="margin-top: 4px; font-size: 30px">
+        <a href="https://tongue-hacker-news-gg.netlify.app"
+          >https://tongue-hacker-news-gg.netlify.app</a
+        >
+      </p>
+    </section>
+  </body>
+</html>
