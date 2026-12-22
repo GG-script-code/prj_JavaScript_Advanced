@@ -14,8 +14,9 @@ vi.mock('@/js/ui/NewsRenderer.js', () => ({
       screen.ids = [];
       screen.error = null;
     }
-    renderStories(stories) {
-      screen.ids = stories.map((story) => story.id);
+    renderStories(stories, groups) {
+      const shown = groups ? groups.flatMap((group) => group.stories) : stories;
+      screen.ids = shown.map((story) => story.id);
       screen.error = null;
     }
     showError(message) {
@@ -223,6 +224,17 @@ describe('main', () => {
   });
 
   describe('Load More', () => {
+    it('keeps the order of the Hacker News list across pages, whatever the dates are', async () => {
+      // In this list the dates do not follow the order of the ids
+      api.ids = [7, 21, 3, 15, 9, 1, 30, 12, 18, 5, 40, 2, 33, 11];
+      await start();
+      expect(screen.ids).toEqual(api.ids.slice(0, 10));
+
+      loadMore.click();
+      await flush();
+      expect(screen.ids).toEqual(api.ids);
+    });
+
     it('loads every page once and hides the button at the end', async () => {
       await start();
       loadMore.click();

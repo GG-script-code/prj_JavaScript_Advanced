@@ -31,15 +31,26 @@ describe('groupStoriesByDate', () => {
     expect(groupStoriesByDate(null)).toEqual([]);
   });
 
-  it('puts stories without a date in a separate group at the end', () => {
+  it('puts stories without a date in a separate group', () => {
     const stories = [
-      { id: 1, title: 'Null date', time: null },
-      { id: 2, title: 'Dated', time: toUnix(2026, 2, 10) },
+      { id: 1, title: 'Dated', time: toUnix(2026, 2, 10) },
+      { id: 2, title: 'Null date', time: null },
       { id: 3, title: 'Missing date' },
     ];
     const groups = groupStoriesByDate(stories);
     expect(groups.map((group) => group.label)).toEqual(['Oggi', 'Data sconosciuta']);
-    expect(groups[1].stories.map((story) => story.id)).toEqual([1, 3]);
+    expect(groups[1].stories.map((story) => story.id)).toEqual([2, 3]);
+  });
+
+  it('never changes the order of the stories', () => {
+    const stories = [
+      { id: 4, time: toUnix(2026, 2, 9, 10) },
+      { id: 3, time: toUnix(2026, 2, 10) },
+      { id: 2, time: null },
+      { id: 1, time: toUnix(2026, 2, 9, 12) },
+    ];
+    const groups = groupStoriesByDate(stories);
+    expect(groups.flatMap((group) => group.stories)).toEqual(stories);
   });
 
   it('formats older dates with full date label', () => {

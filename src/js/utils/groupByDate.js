@@ -17,29 +17,22 @@ function getDayLabel(date) {
   }).format(date);
 }
 
+// Groups consecutive stories of the same day, so the order of the list never changes
 export function groupStoriesByDate(stories) {
   if (!Array.isArray(stories)) return [];
 
-  const sorted = stories.filter((story) => story.time).sort((a, b) => b.time - a.time);
-  const undated = stories.filter((story) => !story.time);
-  const groups = new Map();
+  const groups = [];
 
-  for (const story of sorted) {
-    const storyDate = new Date(story.time * 1000);
-    const key = new Date(
-      storyDate.getFullYear(),
-      storyDate.getMonth(),
-      storyDate.getDate()
-    ).toISOString();
-    if (!groups.has(key)) {
-      groups.set(key, { label: getDayLabel(storyDate), stories: [] });
+  for (const story of stories) {
+    const label = story.time ? getDayLabel(new Date(story.time * 1000)) : UNKNOWN_DATE_LABEL;
+    const lastGroup = groups.at(-1);
+
+    if (lastGroup?.label === label) {
+      lastGroup.stories.push(story);
+    } else {
+      groups.push({ label, stories: [story] });
     }
-    groups.get(key).stories.push(story);
   }
 
-  if (undated.length > 0) {
-    groups.set(UNKNOWN_DATE_LABEL, { label: UNKNOWN_DATE_LABEL, stories: undated });
-  }
-
-  return Array.from(groups.values());
+  return groups;
 }

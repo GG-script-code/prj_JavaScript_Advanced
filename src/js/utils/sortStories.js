@@ -15,6 +15,7 @@ export function sortStories(stories, criterion) {
       return copy.sort((a, b) => b.title.localeCompare(a.title));
     case SORT_CRITERIA.NEWEST_FIRST:
     default:
-      return copy.sort((a, b) => b.time - a.time);
+      // Hacker News already lists the newest stories first: keep its order
+      return copy;
   }
 }

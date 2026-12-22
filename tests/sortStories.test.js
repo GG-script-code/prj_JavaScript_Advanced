@@ -8,9 +8,9 @@ const stories = [
 ];
 
 describe('sortStories', () => {
-  it('sorts newest first', () => {
+  it('keeps the order received from Hacker News by default', () => {
     const result = sortStories(stories, SORT_CRITERIA.NEWEST_FIRST);
-    expect(result.map((s) => s.id)).toEqual([3, 1, 2]);
+    expect(result.map((s) => s.id)).toEqual([1, 2, 3]);
   });
 
   it('sorts title A-Z', () => {
@@ -25,7 +25,7 @@ describe('sortStories', () => {
 
   it('does not mutate original array', () => {
     const original = [...stories];
-    sortStories(stories, SORT_CRITERIA.NEWEST_FIRST);
+    sortStories(stories, SORT_CRITERIA.TITLE_ASC);
     expect(stories).toEqual(original);
   });
 
