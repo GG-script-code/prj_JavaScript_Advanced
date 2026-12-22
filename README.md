@@ -14,78 +14,102 @@ A JavaScript application that brings the latest tech news from [Hacker News](htt
 
 Tongue is a fictional Italian media company that delivers news in a fast, clear, and accessible way. This project is a demo application that fetches the latest stories from Hacker News, displays the first 10, and lets the user load more in batches of 10.
 
-Each news item shows:
+Each news item shows its **title**, which links to the original article in a new tab, and its **publication date and time** in Italian. If a story has no valid link, the title opens its Hacker News discussion instead.
 
-- **Title** (clickable, opens the original article in a new tab)
-- **URL** (the original source)
-- **Publication date** (formatted in Italian)
+The application is built with vanilla JavaScript (ES6+). It uses Vite as bundler and dev server, Axios for HTTP requests, and Vitest for testing.
 
-The application is built entirely with vanilla JavaScript (ES6+), uses Vite as bundler and dev server, Axios for HTTP requests, and Vitest for testing.
+---
+
+## Screenshots
+
+| Light theme                                      | Dark theme                                     |
+| ------------------------------------------------ | ---------------------------------------------- |
+| ![Tongue in the light theme](docs/app-light.png) | ![Tongue in the dark theme](docs/app-dark.png) |
 
 ---
 
 ## Features
 
-- **Latest news from Hacker News**: the first 10 stories are loaded on startup, more can be loaded in batches of 10 via the "Load more" button.
-- **Search**: filter loaded stories by title (client-side).
-- **Sort**: order loaded stories by newest, oldest, title A-Z, or title Z-A.
-- **Group by date**: when sorted by date, stories are grouped under day headers ("Oggi", "Ieri", etc.).
-- **Refresh**: reload the latest stories from scratch with a single click.
-- **Dark mode**: toggle between light and dark theme; preference is saved in `localStorage`.
-- **Local cache**: loaded stories are cached in `localStorage` for 10 minutes to reduce API calls. Incomplete batches are not cached.
-- **Skeleton loading**: modern skeleton placeholders while data is being fetched.
-- **Back-to-top button**: appears after scrolling, smooth scroll to top.
-- **Responsive layout**: works on desktop and mobile.
+- **Latest news**: the first 10 stories load on startup. "Carica altre news" loads 10 more each time and disappears when there are no more stories.
+- **Search**: filters the loaded stories by title.
+- **Sort**: newest first, title A-Z or title Z-A.
+- **Group by date**: when sorted by newest, stories are grouped by day ("Oggi", "Ieri", then the full date).
+- **Refresh**: "Aggiorna news" reloads the latest stories from scratch.
+- **Error messages**: a message appears when loading fails, and a notice tells how many stories are missing when only some of them fail. Both cases can be retried.
+- **Local cache**: complete batches of stories are kept in `localStorage` for 10 minutes to reduce API calls.
+- **Dark theme**: follows the system preference at first, then remembers the user's choice.
+- **Responsive layout**: works on desktop and mobile, down to 320 px wide.
 
 ---
 
 ## Architecture
 
-The project follows a clean separation of concerns, inspired by the Repository Pattern. The goal is to isolate the API layer from the UI layer, making each part independently testable.
+Each part of the code has one job: the API layer fetches the data, the UI classes update the page, the pure functions in `utils/` transform the data, and `main.js` connects them.
 
 ```text
-src/
-├── js/
-│   ├── api/
-│   │   └── HackerNewsRepository.js   # API layer (Repository Pattern)
-│   ├── ui/
-│   │   ├── NewsRenderer.js           # DOM rendering
-│   │   ├── LoadMoreButton.js         # Button state management
-│   │   ├── ThemeManager.js           # Light/dark theme toggle
-│   │   ├── SearchBar.js              # Search input binding
-│   │   ├── BackToTop.js              # Back-to-top button
-│   │   └── NewsControls.js           # Sort control binding
-│   ├── utils/
-│   │   ├── pagination.js             # Pure function for pagination
-│   │   ├── dateFormatter.js          # Pure function for date formatting
-│   │   ├── search.js                 # Pure function for title filtering
-│   │   ├── sortStories.js            # Pure function for sorting
-│   │   ├── groupByDate.js            # Pure function for grouping by day
-│   │   ├── cache.js                  # Pure functions for cache validity
-│   │   ├── sanitize.js               # Pure functions for safe titles and links
-│   │   └── partialNotice.js          # Pure function for the missing stories message
-│   ├── config.js                     # Singleton configuration via ES modules
-│   ├── storage.js                    # Safe localStorage wrapper
-│   └── main.js                       # Entry point, orchestration
-├── css/
-│   └── style.css
-└── img/
-    └── logo.svg
+prj_JavaScript_Advanced/
+├── index.html
+├── docs/                             # Screenshots and technical guide (Italian)
+├── src/
+│   ├── css/style.css
+│   ├── img/logo.svg
+│   └── js/
+│       ├── main.js                   # Entry point: state, loading and events
+│       ├── config.js                 # Shared configuration (Singleton)
+│       ├── storage.js                # Safe localStorage wrapper
+│       ├── api/
+│       │   └── HackerNewsRepository.js   # API access and cache (Repository)
+│       ├── ui/
+│       │   ├── NewsRenderer.js       # News list, loading and error messages
+│       │   ├── LoadMoreButton.js
+│       │   ├── NewsControls.js       # Sort menu
+│       │   ├── SearchBar.js
+│       │   ├── ThemeManager.js       # Light/dark theme
+│       │   └── BackToTop.js
+│       └── utils/
+│           ├── pagination.js         # Next 10 ids
+│           ├── search.js             # Filter by title
+│           ├── sortStories.js
+│           ├── groupByDate.js
+│           ├── dateFormatter.js
+│           ├── sanitize.js           # Safe titles and links
+│           ├── cache.js              # Cache keys and expiry
+│           └── partialNotice.js      # Message for missing stories
+├── tests/                            # One file per tested module
+├── .env.example
+├── netlify.toml                      # Build settings for Netlify
+├── vite.config.js
+└── vitest.config.js
 ```
+
+The main flows and design choices are explained in Italian in the [technical guide](docs/GUIDA_TECNICA.md).
 
 ### Design patterns used
 
-1. **Repository Pattern** (`HackerNewsRepository.js`): encapsulates all network calls to the Hacker News API. The UI layer never calls Axios directly. This makes the API layer easy to mock in tests and easy to replace if the data source changes.
+1. **Repository Pattern** (`HackerNewsRepository.js`): all calls to the Hacker News API are in one class, and the rest of the app asks it for stories without knowing about URLs, Axios or the cache. If the API changes, only this file changes. The Axios client is passed to the constructor, so tests can replace it with a fake one and never use the network.
 
-2. **Singleton via ES Modules** (`config.js`): the configuration object is exported from a single module. Since ES modules are executed only once and cached, every importer receives the same frozen object. This is the cleanest way to implement a Singleton in modern JavaScript.
+2. **Singleton via ES modules** (`config.js`): a module runs only once, so every file that imports `config` receives the same frozen object. This gives one shared configuration without writing a dedicated class.
 
 ### Key technical decisions
 
-- **Promise.allSettled for batch loading**: with `Promise.all`, a single failed request would reject the entire batch; `Promise.allSettled` allows the application to keep the stories that were loaded. If only some requests fail, a notice tells the user how many stories are missing and how to reload them. If every request fails, the repository throws an error, so the UI shows a message and the same page can be requested again.
-- **Missing or malformed data**: `null` and deleted items are skipped. Stories without a valid date are kept and grouped under "Data sconosciuta".
-- **One load at a time**: while stories are loading, "Load more" and "Refresh" are disabled. This prevents duplicate requests and stops an older response from overwriting a newer one. After an error both the first load and "Load more" can be retried.
-- **Pure functions for pagination and date formatting**: these functions have no side effects and no dependencies, which makes them trivial to test and reason about.
-- **Dependency injection in the Repository**: the Axios client is injected via the constructor. In production, the default (`axios`) is used. In tests, a mock client is injected, so no real network calls are made.
+- **`Promise.allSettled` for each batch**: with `Promise.all`, one failed request would discard all 10 stories. Here the available stories are shown and the missing ones are reported. If every request fails, the app shows an error and the same page can be requested again.
+- **10-second timeout**: without it, a request that never answers would leave the page loading forever. A timeout is handled like any other network error.
+- **One load at a time**: "Carica altre news" and "Aggiorna news" are disabled while stories are loading. This prevents duplicate requests and stops an old response from overwriting a newer one.
+- **External data is not trusted**: titles are escaped before they become HTML, and only `http` and `https` links are accepted.
+- **Missing or malformed data**: empty and deleted items are skipped. Invalid titles become "Senza titolo", and stories without a valid date are grouped under "Data sconosciuta".
+- **Cache cleanup**: when a new batch is saved, the app removes its own expired entries. Partial batches are never cached, so missing stories can be recovered.
+
+---
+
+## Accessibility
+
+- Every control works with the keyboard and has a visible focus outline.
+- After loading, focus returns to the button that was used.
+- Loading, the number of stories shown and errors are announced to screen readers.
+- Text and control colors meet the WCAG AA contrast ratios in both themes.
+- Animations are turned off when the system asks for reduced motion.
+
+These points were checked in the browser and with [axe-core](https://github.com/dequelabs/axe-core), which found no violations. The app has not been tested with a real screen reader.
 
 ---
 
@@ -118,15 +142,18 @@ cd prj_JavaScript_Advanced
 npm install
 ```
 
-### Environment variables
+### Environment variables (optional)
 
-Copy `.env.example` to `.env`:
+The app works without any configuration and needs no API key. To change the defaults, copy `.env.example` to `.env` and edit it:
 
 ```bash
 cp .env.example .env
 ```
 
-The default values point to the public Hacker News API. No API key is required.
+| Variable            | Meaning                      | Default                                 |
+| ------------------- | ---------------------------- | --------------------------------------- |
+| `VITE_API_BASE_URL` | Address of the API           | `https://hacker-news.firebaseio.com/v0` |
+| `VITE_PAGE_SIZE`    | Stories loaded for each page | `10`                                    |
 
 ### Development
 
@@ -143,7 +170,9 @@ npm run build
 npm run preview
 ```
 
-The optimized output is generated in `dist/`.
+The first command creates the optimized files in `dist/`. The second serves them at [http://localhost:4173](http://localhost:4173).
+
+The included `netlify.toml` tells Netlify to run the build command and publish `dist/`.
 
 ### Run tests
 
@@ -156,109 +185,34 @@ npm run test:coverage   # With coverage report
 
 ## Testing
 
-The project has **139 automated tests** covering the critical modules:
+The project has **156 automated tests**. They focus on data handling and loading, the critical parts of the app:
 
-- **HackerNewsRepository** (23 tests): ID fetching, story normalization, fallback URL construction, handling of `null`, deleted and undated items, partial and total network failures, cache hit/miss/expiry.
-- **NewsRenderer** (28 tests): safe rendering of titles and links.
-- **sanitize** (40 tests): HTML escaping, URL validation, discussion URL construction.
-- **partialNotice** (4 tests): message for partially loaded batches.
-- **main** (15 tests): first load, "Load more" and refresh, including failures, retries and repeated clicks.
-- **pagination** (5 tests): first page, second page, last partial page, out-of-bounds page, invalid input.
-- **dateFormatter** (5 tests): valid timestamp, `null`, `undefined`, `0`, year extraction.
-- **cache** (5 tests): validity check for recent/expired/invalid timestamps, key building.
-- **search** (4 tests): empty query, case-insensitive filtering, no match, invalid input.
-- **sortStories** (6 tests): newest first, oldest first, title A-Z, title Z-A, no mutation, invalid input.
-- **groupByDate** (4 tests): grouping by day, "Oggi"/"Ieri" labels, full date label for older dates, stories without a date.
+| Test file              | Tests | What it checks                                                          |
+| ---------------------- | ----- | ----------------------------------------------------------------------- |
+| `HackerNewsRepository` | 33    | Requests, timeout, missing data, total and partial failures, cache      |
+| `main`                 | 21    | First load, load more, refresh, retries, repeated clicks, focus, status |
+| `NewsRenderer`         | 30    | Safe titles and links, heading levels, error alerts                     |
+| `sanitize`             | 40    | HTML escaping, link validation, discussion links                        |
+| `pagination`           | 5     | First, last and out-of-range pages, invalid input                       |
+| `sortStories`          | 5     | Each order, original list unchanged, invalid input                      |
+| `cache`                | 6     | Expiry and keys                                                         |
+| `dateFormatter`        | 4     | Italian format, missing dates                                           |
+| `groupByDate`          | 4     | "Oggi", "Ieri", older and missing dates                                 |
+| `search`               | 4     | Matching, empty search, invalid input                                   |
+| `partialNotice`        | 4     | Message for missing stories                                             |
 
-### Coverage strategy
+Overall coverage is about 80% of the statements. The repository and all the functions in `utils/` have 100% statement coverage.
 
-Coverage is intentionally focused on the modules that contain business logic and data handling:
-
-| Module                    | Statements | Branch | Functions | Lines  |
-| ------------------------- | ---------- | ------ | --------- | ------ |
-| `config.js`               | 100%       | 75%    | 100%      | 100%   |
-| `HackerNewsRepository.js` | 100%       | 96.96% | 100%      | 100%   |
-| `NewsRenderer.js`         | 54.54%     | 66.66% | 50%       | 56.66% |
-| `sanitize.js`             | 100%       | 100%   | 100%      | 100%   |
-| `partialNotice.js`        | 100%       | 100%   | 100%      | 100%   |
-| `dateFormatter.js`        | 100%       | 100%   | 100%      | 100%   |
-| `pagination.js`           | 100%       | 100%   | 100%      | 100%   |
-| `search.js`               | 100%       | 100%   | 100%      | 100%   |
-| `sortStories.js`          | 100%       | 100%   | 100%      | 100%   |
-| `groupByDate.js`          | 100%       | 100%   | 100%      | 100%   |
-| `cache.js`                | 100%       | 100%   | 100%      | 100%   |
-| `storage.js`              | 62.5%      | 100%   | 66.66%    | 62.5%  |
-
-The other `src/js/ui/` modules (`LoadMoreButton`, `ThemeManager`, `SearchBar`, `BackToTop`, `NewsControls`) are **intentionally excluded** from testing. They contain no business logic (only DOM manipulation and simple state toggling) and testing them would require a full DOM environment (jsdom) with no meaningful gain in confidence.
-
-`storage.js` is covered indirectly through the repository tests: the cache tests exercise the `safeGet` and `safeSet` paths. The uncovered lines are the error branches of the `try/catch` blocks, which only trigger on storage quota errors or private-mode restrictions and are not reproducible in a Node test environment without heavy mocking.
-
-This choice aligns with the project brief, which asks for tests on "critical functions, particularly those related to calculations and data handling".
+The tests run in Node.js with simple fake page elements, not in a real browser. `ThemeManager` and `BackToTop` contain only page interactions, so they have no automated tests and were checked manually.
 
 ---
 
-## Project Structure
+## Known Limitations
 
-```text
-prj_JavaScript_Advanced/
-├── index.html
-├── package.json
-├── vite.config.js
-├── vitest.config.js
-├── .env.example
-├── .prettierrc
-├── .gitignore
-├── .gitattributes
-├── README.md
-├── src/
-│   ├── js/
-│   │   ├── api/
-│   │   │   └── HackerNewsRepository.js
-│   │   ├── ui/
-│   │   │   ├── NewsRenderer.js
-│   │   │   ├── LoadMoreButton.js
-│   │   │   ├── ThemeManager.js
-│   │   │   ├── SearchBar.js
-│   │   │   ├── BackToTop.js
-│   │   │   └── NewsControls.js
-│   │   ├── utils/
-│   │   │   ├── pagination.js
-│   │   │   ├── dateFormatter.js
-│   │   │   ├── search.js
-│   │   │   ├── sortStories.js
-│   │   │   ├── groupByDate.js
-│   │   │   ├── cache.js
-│   │   │   ├── sanitize.js
-│   │   │   └── partialNotice.js
-│   │   ├── config.js
-│   │   ├── storage.js
-│   │   └── main.js
-│   ├── css/
-│   │   └── style.css
-│   └── img/
-│       └── logo.svg
-└── tests/
-    ├── HackerNewsRepository.test.js
-    ├── pagination.test.js
-    ├── dateFormatter.test.js
-    ├── cache.test.js
-    ├── search.test.js
-    ├── sortStories.test.js
-    ├── groupByDate.test.js
-    ├── NewsRenderer.test.js
-    ├── sanitize.test.js
-    ├── partialNotice.test.js
-    └── main.test.js
-```
-
----
-
-## Development Notes
-
-- **Vite 8**: the project uses Vite 8. Configuration is minimal and uses native ES modules.
-- **Path alias @**: imports use `@/js/...` instead of long relative paths. Configured in both `vite.config.js` and `vitest.config.js` for consistency across build and test.
-- **Prettier**: code style is enforced with a project-level `.prettierrc`. Run `npx prettier --write .` to format the entire project.
-- **No external CSS framework**: the styling is custom and minimal, with CSS variables for colors and spacing. This keeps the bundle small and the code readable.
+- Search and sorting apply only to the stories already loaded, not to all of Hacker News.
+- Hacker News provides at most 500 new story ids at a time.
+- The app needs an internet connection: the list of the latest stories is never cached.
+- Titles are shown in their original language, usually English.
 
 ---
 
