@@ -1,7 +1,7 @@
 import axios from 'axios';
 import { config } from '@/js/config.js';
-import { safeGet, safeSet } from '@/js/storage.js';
-import { buildCacheKey, isCacheValid } from '@/js/utils/cache.js';
+import { safeGet, safeKeys, safeRemove, safeSet } from '@/js/storage.js';
+import { buildCacheKey, CACHE_KEY_PREFIX, isCacheValid } from '@/js/utils/cache.js';
 import { getDiscussionUrl } from '@/js/utils/sanitize.js';
 
 const CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes
@@ -12,13 +12,18 @@ export class HackerNewsRepository {
     this.cacheEnabled = cacheEnabled;
   }
 
+  // Without a timeout a request that never answers would block the page forever
+  fetchJson(path) {
+    return this.client.get(`${config.apiBaseUrl}/${path}`, { timeout: config.requestTimeoutMs });
+  }
+
   async getNewStoryIds() {
-    const { data } = await this.client.get(`${config.apiBaseUrl}/newstories.json`);
+    const { data } = await this.fetchJson('newstories.json');
     return Array.isArray(data) ? data : [];
   }
 
   async getStoryDetails(id) {
-    const { data } = await this.client.get(`${config.apiBaseUrl}/item/${id}.json`);
+    const { data } = await this.fetchJson(`item/${id}.json`);
     if (!data || data.deleted) return null;
     return {
       id: data.id,
@@ -54,9 +59,18 @@ export class HackerNewsRepository {
     // A partial batch is not cached, so the missing stories can be fetched next time
     if (this.cacheEnabled && failures.length === 0 && stories.length > 0) {
       const cacheKey = buildCacheKey(ids.join(','));
+      this.removeExpiredCache();
       safeSet(cacheKey, { stories, timestamp: Date.now() });
     }
 
     return { stories, failedCount: failures.length };
+  }
+
+  // Touches only this app's cached pages, not the saved theme or other keys
+  removeExpiredCache() {
+    safeKeys()
+      .filter((key) => key.startsWith(CACHE_KEY_PREFIX))
+      .filter((key) => !isCacheValid(safeGet(key)?.timestamp, CACHE_TTL_MS))
+      .forEach((key) => safeRemove(key));
   }
 }

@@ -8,16 +8,18 @@
   --color-bg: #f1f3f5;
   --color-surface: #ffffff;
   --color-text: #1a1a1a;
-  --color-muted: #6b7280;
-  --color-accent: #646cff;
-  --color-accent-hover: #535bf2;
-  --color-error: #dc2626;
+  --color-muted: #5b6270;
+  --color-accent: #4f56e8;
+  --color-accent-hover: #4148d6;
+  --color-accent-text: #4f56e8;
+  --color-error: #b91c1c;
   --color-error-bg: #fee2e2;
   --color-error-border: #fecaca;
   --color-warning: #92400e;
   --color-warning-bg: #fef3c7;
   --color-warning-border: #fde68a;
   --color-border: #e5e7eb;
+  --color-control-border: #858c99;
   --skeleton-base: #e5e7eb;
   --skeleton-shine: #f3f4f6;
   --radius: 10px;
@@ -26,15 +28,39 @@
 }
 
 body.dark {
+  color-scheme: dark;
   --color-bg: #1a1a1a;
   --color-surface: #2a2a2a;
   --color-text: #f5f5f5;
   --color-muted: #9ca3af;
+  --color-accent-text: #9499ff;
   --color-border: #3a3a3a;
+  --color-control-border: #7a7f88;
   --skeleton-base: #3a3a3a;
   --skeleton-shine: #4a4a4a;
   --shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
   --shadow-hover: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+
+/* Keeps focused elements clear of the sticky header */
+html {
+  scroll-padding-top: 8rem;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-accent-text);
+  outline-offset: 2px;
+}
+
+/* Read by screen readers, not shown on screen */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 body {
@@ -86,9 +112,10 @@ body {
 }
 
 .theme-toggle {
+  flex-shrink: 0;
   margin-left: auto;
   background: transparent;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-control-border);
   color: var(--color-text);
   font-size: 1.2rem;
   width: 40px;
@@ -149,7 +176,7 @@ main {
 }
 
 .news-title a:hover {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -298,17 +325,11 @@ main {
   }
 }
 
-.search-bar-wrapper {
-  max-width: 800px;
-  margin: 1.5rem auto 0;
-  padding: 0 1rem;
-}
-
 .search-input {
   width: 100%;
   padding: 0.75rem 1rem;
   font-size: 1rem;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-control-border);
   border-radius: var(--radius);
   background: var(--color-surface);
   color: var(--color-text);
@@ -317,10 +338,9 @@ main {
     box-shadow 0.2s;
 }
 
-.search-input:focus {
-  outline: none;
-  border-color: var(--color-accent);
-  box-shadow: 0 0 0 3px rgba(100, 108, 255, 0.15);
+.search-input::placeholder {
+  color: var(--color-muted);
+  opacity: 1;
 }
 
 .no-results {
@@ -387,11 +407,10 @@ main {
   letter-spacing: 0.05em;
 }
 
-.control-select,
-.control-date {
+.control-select {
   padding: 0.6rem 0.85rem;
   font-size: 0.95rem;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-control-border);
   border-radius: var(--radius);
   background: var(--color-surface);
   color: var(--color-text);
@@ -399,13 +418,6 @@ main {
   transition:
     border-color 0.2s,
     box-shadow 0.2s;
-}
-
-.control-select:focus,
-.control-date:focus {
-  outline: none;
-  border-color: var(--color-accent);
-  box-shadow: 0 0 0 3px rgba(100, 108, 255, 0.15);
 }
 
 .news-group {
@@ -429,6 +441,7 @@ main {
 
 .control-group-button {
   flex: 0 0 auto;
+  justify-content: flex-end;
   min-width: auto;
 }
 
@@ -436,16 +449,15 @@ main {
   padding: 0.6rem 1.25rem;
   font-size: 0.95rem;
   font-weight: 600;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   background: transparent;
-  border: 1px solid var(--color-accent);
+  border: 1px solid var(--color-accent-text);
   border-radius: var(--radius);
   cursor: pointer;
   transition:
     background 0.2s,
     color 0.2s,
     transform 0.15s;
-  height: 100%;
 }
 
 .refresh-btn:hover:not(:disabled) {
@@ -461,4 +473,13 @@ main {
 .refresh-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

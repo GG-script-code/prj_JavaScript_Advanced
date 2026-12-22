@@ -108,6 +108,21 @@ describe('NewsRenderer', () => {
     expect(container.innerHTML).toContain('href="https://example.com/good"');
   });
 
+  it('uses h3 titles under the h2 of a date group, and h2 titles without groups', () => {
+    const stories = [{ id: 1, title: 'Title', time: 1700000000 }];
+    renderer.renderStories(stories, [{ label: 'Oggi', stories }]);
+    expect(container.innerHTML.match(/<h\d/g)).toEqual(['<h2', '<h3']);
+
+    renderer.renderStories(stories, null);
+    expect(container.innerHTML.match(/<h\d/g)).toEqual(['<h2']);
+  });
+
+  it('shows errors as alerts, so screen readers announce them', () => {
+    container.querySelector = () => null;
+    renderer.showError('Errore');
+    expect(container.innerHTML).toContain('role="alert">Errore</div>');
+  });
+
   it('escapes stories rendered inside date groups too', () => {
     const stories = [{ id: 1, title: '<b>Bold</b>', url: 'https://example.com', time: 1700000000 }];
     renderer.renderStories(stories, [{ label: 'Oggi', stories }]);

@@ -4,6 +4,10 @@ import { HackerNewsRepository } from '@/js/api/HackerNewsRepository.js';
 const localStorageMock = (() => {
   let store = {};
   return {
+    get length() {
+      return Object.keys(store).length;
+    },
+    key: (index) => Object.keys(store)[index] ?? null,
     getItem: (key) => store[key] ?? null,
     setItem: (key, value) => {
       store[key] = String(value);
@@ -43,6 +47,16 @@ describe('HackerNewsRepository', () => {
       const ids = await repo.getNewStoryIds();
       expect(ids).toEqual([]);
     });
+  });
+
+  it('sets a timeout on every request', async () => {
+    mockClient.get.mockResolvedValueOnce({ data: [1] }).mockResolvedValueOnce({ data: null });
+    await repo.getNewStoryIds();
+    await repo.getStoryDetails(1);
+    expect(mockClient.get.mock.calls).toEqual([
+      [expect.stringContaining('/newstories.json'), { timeout: 10_000 }],
+      [expect.stringContaining('/item/1.json'), { timeout: 10_000 }],
+    ]);
   });
 
   describe('getStoryDetails', () => {
@@ -223,6 +237,28 @@ describe('HackerNewsRepository', () => {
 
       await cachedRepo.getStoriesBatch([2]);
       expect(mockClient.get).toHaveBeenCalledTimes(1);
+    });
+
+    it('removes only its own expired or unreadable entries when it saves a new one', async () => {
+      const entry = (age) => JSON.stringify({ stories: [], timestamp: Date.now() - age });
+      localStorageMock.setItem('tongue:cache:page:10', entry(20 * 60 * 1000));
+      localStorageMock.setItem('tongue:cache:page:11', 'not json');
+      localStorageMock.setItem('tongue:cache:page:12', entry(1000));
+      localStorageMock.setItem('tongue:theme', 'dark');
+      localStorageMock.setItem('other-app', 'value');
+      mockClient.get.mockResolvedValue({ data: { id: 1, title: 'New', time: 1 } });
+
+      await new HackerNewsRepository(mockClient, true).getStoriesBatch([1]);
+
+      const keys = Array.from({ length: localStorageMock.length }, (_, i) =>
+        localStorageMock.key(i)
+      );
+      expect(keys.sort()).toEqual([
+        'other-app',
+        'tongue:cache:page:1',
+        'tongue:cache:page:12',
+        'tongue:theme',
+      ]);
     });
 
     it('does not cache when cache is disabled', async () => {

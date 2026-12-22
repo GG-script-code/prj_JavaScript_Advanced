@@ -19,6 +19,9 @@ export class BackToTop {
   }
 
   scrollToTop() {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+    // The button disappears at the top: keyboard users continue from the page title
+    document.querySelector('#page-title').focus({ preventScroll: true });
   }
 }

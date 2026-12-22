@@ -32,7 +32,7 @@ export class NewsRenderer {
           (group) => `
           <section class="news-group">
             <h2 class="news-group-label">${group.label}</h2>
-            ${this.buildCardsHtml(group.stories)}
+            ${this.buildCardsHtml(group.stories, 'h3')}
           </section>
         `
         )
@@ -44,14 +44,16 @@ export class NewsRenderer {
     this.container.insertAdjacentHTML('beforeend', this.buildCardsHtml(stories));
   }
 
-  buildCardsHtml(stories) {
+  // Titles are h3 inside a day group (which has its own h2), h2 otherwise.
+  // Hacker News titles are in English, while the page is in Italian.
+  buildCardsHtml(stories, headingTag = 'h2') {
     return stories
       .map(
         (story) => `
         <article class="news-card">
-          <h2 class="news-title">
+          <${headingTag} class="news-title" lang="en">
             ${this.buildTitleHtml(story)}
-          </h2>
+          </${headingTag}>
           <p class="news-date">${formatDate(story.time)}</p>
         </article>
       `
@@ -93,7 +95,10 @@ export class NewsRenderer {
 
   showError(message) {
     this.hideLoading();
-    this.container.insertAdjacentHTML('beforeend', `<div class="error-message">${message}</div>`);
+    this.container.insertAdjacentHTML(
+      'beforeend',
+      `<div class="error-message" role="alert">${message}</div>`
+    );
   }
 
   clearError() {

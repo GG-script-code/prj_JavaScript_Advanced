@@ -15,6 +15,14 @@ export function safeSet(key, value) {
   }
 }
 
+export function safeKeys() {
+  try {
+    return Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index));
+  } catch {
+    return [];
+  }
+}
+
 export function safeRemove(key) {
   try {
     localStorage.removeItem(key);

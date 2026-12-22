@@ -1,14 +1,23 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { groupStoriesByDate } from '@/js/utils/groupByDate.js';
 
+const toUnix = (...date) => new Date(...date).getTime() / 1000;
+
 describe('groupStoriesByDate', () => {
+  // Just after midnight: the results must not depend on when the tests run
+  beforeEach(() => {
+    vi.useFakeTimers({ now: new Date(2026, 2, 10, 0, 1) });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('groups stories by day', () => {
-    const now = Math.floor(Date.now() / 1000);
-    const yesterday = now - 24 * 60 * 60;
     const stories = [
-      { id: 1, title: 'A', time: now },
-      { id: 2, title: 'B', time: now - 100 },
-      { id: 3, title: 'C', time: yesterday },
+      { id: 1, title: 'A', time: toUnix(2026, 2, 10, 0, 1) },
+      { id: 2, title: 'B', time: toUnix(2026, 2, 10, 0, 0) },
+      { id: 3, title: 'C', time: toUnix(2026, 2, 9, 23, 59) },
     ];
     const groups = groupStoriesByDate(stories);
     expect(groups).toHaveLength(2);
@@ -23,10 +32,9 @@ describe('groupStoriesByDate', () => {
   });
 
   it('puts stories without a date in a separate group at the end', () => {
-    const now = Math.floor(Date.now() / 1000);
     const stories = [
       { id: 1, title: 'Null date', time: null },
-      { id: 2, title: 'Dated', time: now },
+      { id: 2, title: 'Dated', time: toUnix(2026, 2, 10) },
       { id: 3, title: 'Missing date' },
     ];
     const groups = groupStoriesByDate(stories);
@@ -35,13 +43,7 @@ describe('groupStoriesByDate', () => {
   });
 
   it('formats older dates with full date label', () => {
-    const now = Math.floor(Date.now() / 1000);
-    const threeDaysAgo = now - 3 * 24 * 60 * 60;
-    const stories = [{ id: 1, title: 'Old', time: threeDaysAgo }];
-    const groups = groupStoriesByDate(stories);
-    expect(groups).toHaveLength(1);
-    expect(groups[0].label).not.toBe('Oggi');
-    expect(groups[0].label).not.toBe('Ieri');
-    expect(groups[0].label.length).toBeGreaterThan(3);
+    const groups = groupStoriesByDate([{ id: 1, title: 'Old', time: toUnix(2026, 2, 7, 12) }]);
+    expect(groups.map((group) => group.label)).toEqual(['sabato 7 marzo 2026']);
   });
 });

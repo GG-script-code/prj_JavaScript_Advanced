@@ -2,10 +2,10 @@ import { describe, it, expect } from 'vitest';
 import { formatDate } from '@/js/utils/dateFormatter.js';
 
 describe('formatDate', () => {
-  it('returns a non-empty string for a valid timestamp', () => {
-    const result = formatDate(1700000000);
-    expect(typeof result).toBe('string');
-    expect(result.length).toBeGreaterThan(0);
+  // Built from local time, so the result does not depend on the time zone
+  it('formats day, month, year and time in Italian', () => {
+    const timestamp = new Date(2023, 10, 14, 9, 5).getTime() / 1000;
+    expect(formatDate(timestamp)).toMatch(/^14 nov 2023\D+09:05$/);
   });
 
   it('returns fallback for null', () => {
@@ -18,10 +18,5 @@ describe('formatDate', () => {
 
   it('returns fallback for zero', () => {
     expect(formatDate(0)).toBe('Data sconosciuta');
-  });
-
-  it('includes the year in the output', () => {
-    const result = formatDate(1700000000);
-    expect(result).toContain('2023');
   });
 });

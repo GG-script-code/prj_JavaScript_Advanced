@@ -29,34 +29,21 @@ const renderer = new NewsRenderer('#news-container');
 const loadMoreButton = new LoadMoreButton('#load-more-btn');
 const refreshButton = document.querySelector('#refresh-btn');
 const partialNotice = document.querySelector('#partial-notice');
+const loadStatus = document.querySelector('#load-status');
+let focusedBeforeLoading = null;
 
 new ThemeManager('#theme-toggle');
 new BackToTop('#back-to-top');
 
 function applyFiltersAndRender() {
+  loadStatus.textContent = '';
   if (state.loadedStories.length === 0) return;
 
-  let result = state.loadedStories;
-
-  if (String(state.filters.query).trim() !== '') {
-    result = filterStories(result, state.filters.query);
-  }
-
-  const isDateSort =
-    state.filters.sortCriterion === SORT_CRITERIA.NEWEST_FIRST ||
-    state.filters.sortCriterion === SORT_CRITERIA.OLDEST_FIRST;
-
-  if (isDateSort) {
-    const sorted = sortStories(result, state.filters.sortCriterion);
-    const groups = groupStoriesByDate(sorted);
-    if (state.filters.sortCriterion === SORT_CRITERIA.OLDEST_FIRST) {
-      groups.reverse();
-    }
-    renderer.renderStories(sorted, groups);
-  } else {
-    const sorted = sortStories(result, state.filters.sortCriterion);
-    renderer.renderStories(sorted, null);
-  }
+  const { query, sortCriterion } = state.filters;
+  const stories = sortStories(filterStories(state.loadedStories, query), sortCriterion);
+  const groups = sortCriterion === SORT_CRITERIA.NEWEST_FIRST ? groupStoriesByDate(stories) : null;
+  renderer.renderStories(stories, groups);
+  loadStatus.textContent = `Notizie visualizzate: ${stories.length} su ${state.loadedStories.length} caricate.`;
 }
 
 new SearchBar('#search-input', (query) => {
@@ -76,12 +63,20 @@ function updatePartialNotice() {
   partialNotice.textContent = getPartialLoadMessage(state.failedCount);
 }
 
+function showLoadError(message) {
+  renderer.hideLoading();
+  loadStatus.textContent = '';
+  renderer.showError(message);
+}
+
 // Only one load runs at a time: both buttons stay disabled until it ends
 function setLoading(isLoading) {
   state.isLoading = isLoading;
+  if (isLoading) focusedBeforeLoading = document.activeElement;
   refreshButton.disabled = isLoading;
 
   if (isLoading) {
+    loadStatus.textContent = 'Caricamento delle notizie in corso.';
     loadMoreButton.disable();
     return;
   }
@@ -91,6 +86,11 @@ function setLoading(isLoading) {
     loadMoreButton.show();
   } else {
     loadMoreButton.hide();
+  }
+
+  // A disabled button loses the focus: give it back to keyboard users
+  if (document.activeElement === document.body) {
+    focusedBeforeLoading?.focus({ preventScroll: true });
   }
 }
 
@@ -110,8 +110,7 @@ async function loadNextPage() {
     updatePartialNotice();
     applyFiltersAndRender();
   } catch (error) {
-    renderer.hideLoading();
-    renderer.showError('Errore nel caricamento delle news. Riprova piu tardi.');
+    showLoadError('Errore nel caricamento delle news. Riprova più tardi.');
     console.error('Load error:', error);
   }
 }
@@ -130,17 +129,16 @@ async function loadFirstPage() {
 
   try {
     state.allIds = await repository.getNewStoryIds();
-    renderer.hideLoading();
 
     if (state.allIds.length === 0) {
-      renderer.showError('Nessuna news disponibile al momento.');
+      showLoadError('Nessuna news disponibile al momento.');
       return;
     }
 
+    renderer.hideLoading();
     await loadNextPage();
   } catch (error) {
-    renderer.hideLoading();
-    renderer.showError('Impossibile caricare le news. Controlla la connessione.');
+    showLoadError('Impossibile caricare le news. Controlla la connessione.');
     console.error('Init error:', error);
   } finally {
     setLoading(false);

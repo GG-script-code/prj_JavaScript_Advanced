@@ -31,11 +31,24 @@ vi.mock('@/js/ui/NewsRenderer.js', () => ({
 vi.mock('@/js/ui/ThemeManager.js', () => ({ ThemeManager: class {} }));
 vi.mock('@/js/ui/BackToTop.js', () => ({ BackToTop: class {} }));
 
+const page = { activeElement: null, body: { focus() {} } };
+
 function createElement() {
   const listeners = {};
+  let disabled = false;
   return {
     style: { display: 'none' },
-    disabled: false,
+    // Like in the browser, a focused element loses the focus when it is disabled
+    get disabled() {
+      return disabled;
+    },
+    set disabled(value) {
+      disabled = value;
+      if (disabled && page.activeElement === this) page.activeElement = page.body;
+    },
+    focus() {
+      if (!disabled && this.style.display !== 'none') page.activeElement = this;
+    },
     textContent: '',
     value: '',
     addEventListener(type, listener) {
@@ -43,6 +56,10 @@ function createElement() {
     },
     click() {
       if (!this.disabled) listeners.click?.forEach((listener) => listener());
+    },
+    type(value) {
+      this.value = value;
+      listeners.input?.forEach((listener) => listener({ target: this }));
     },
   };
 }
@@ -56,6 +73,7 @@ describe('main', () => {
   let loadMore;
   let refresh;
   let notice;
+  let status;
 
   const start = async () => {
     await import('@/js/main.js');
@@ -87,7 +105,8 @@ describe('main', () => {
     elements = {};
     const getElement = (selector) => (elements[selector] ??= createElement());
     const store = {};
-    vi.stubGlobal('document', { querySelector: getElement });
+    page.activeElement = page.body;
+    vi.stubGlobal('document', Object.assign(page, { querySelector: getElement }));
     vi.stubGlobal('localStorage', {
       getItem: (key) => store[key] ?? null,
       setItem: (key, value) => {
@@ -97,6 +116,8 @@ describe('main', () => {
     loadMore = getElement('#load-more-btn');
     refresh = getElement('#refresh-btn');
     notice = getElement('#partial-notice');
+    status = getElement('#load-status');
+    refresh.style.display = 'inline-block';
 
     api = { ids: range(1, 25), idsFail: false, itemsFail: false, failedIds: [], gate: null };
     get.mockReset().mockImplementation(async (url) => {
@@ -278,6 +299,50 @@ describe('main', () => {
       await flush();
       expect(notice.textContent).toBe('');
       expect(screen.ids).toEqual(range(1, 10));
+    });
+  });
+
+  describe('screen reader and keyboard support', () => {
+    it('announces the loading and the number of stories shown', async () => {
+      const resume = pauseApi();
+      await start();
+      expect(status.textContent).toContain('Caricamento');
+      await resume();
+      expect(status.textContent).toBe('Notizie visualizzate: 10 su 10 caricate.');
+
+      const search = elements['#search-input'];
+      search.type('Story 7');
+      expect(status.textContent).toBe('Notizie visualizzate: 1 su 10 caricate.');
+    });
+
+    it('clears the loading message after an error', async () => {
+      api.idsFail = true;
+      await start();
+      expect(status.textContent).toBe('');
+    });
+
+    it.each([
+      ['Load More', () => loadMore],
+      ['refresh', () => refresh],
+    ])('gives the focus back to %s after loading', async (_, getButton) => {
+      await start();
+      const resume = pauseApi();
+      getButton().focus();
+      getButton().click();
+      expect(page.activeElement).toBe(page.body);
+      await resume();
+      expect(page.activeElement).toBe(getButton());
+    });
+
+    it('does not move the focus if the user went elsewhere while loading', async () => {
+      await start();
+      const resume = pauseApi();
+      loadMore.focus();
+      loadMore.click();
+      elements['#search-input'].style.display = 'block';
+      elements['#search-input'].focus();
+      await resume();
+      expect(page.activeElement).toBe(elements['#search-input']);
     });
   });
 

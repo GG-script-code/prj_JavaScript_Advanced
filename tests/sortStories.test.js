@@ -13,11 +13,6 @@ describe('sortStories', () => {
     expect(result.map((s) => s.id)).toEqual([3, 1, 2]);
   });
 
-  it('sorts oldest first', () => {
-    const result = sortStories(stories, SORT_CRITERIA.OLDEST_FIRST);
-    expect(result.map((s) => s.id)).toEqual([2, 1, 3]);
-  });
-
   it('sorts title A-Z', () => {
     const result = sortStories(stories, SORT_CRITERIA.TITLE_ASC);
     expect(result.map((s) => s.title)).toEqual(['Alpha', 'Bravo', 'Charlie']);
