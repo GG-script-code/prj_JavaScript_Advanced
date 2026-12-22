@@ -24,7 +24,7 @@ Lo stato è un unico oggetto in `main.js`: ID disponibili, pagina corrente, noti
 
 1. `loadFirstPage` blocca i pulsanti e chiede gli ID a `newstories.json`.
 2. `loadNextPage` prende i primi 10 ID e chiede i dettagli di ogni notizia, in parallelo.
-3. Le notizie vengono filtrate, ordinate, raggruppate per giorno e mostrate.
+3. Le notizie vengono mostrate nell'ordine dell'elenco di Hacker News, divise per giorno. Se l'utente cerca o ordina per titolo, la lista viene filtrata o riordinata.
 4. I pulsanti tornano attivi.
 
 **Carica altre news**: ripete i passi 2-4 con i 10 ID successivi. Il pulsante sparisce quando gli ID sono finiti.
@@ -49,6 +49,8 @@ Lo stato è un unico oggetto in `main.js`: ID disponibili, pagina corrente, noti
 **Perché un Singleton con i moduli ES?** Un modulo viene eseguito una volta sola: chi importa `config` riceve sempre lo stesso oggetto. `Object.freeze` impedisce di modificarlo per errore.
 
 **Perché `Promise.allSettled` e non `Promise.all`?** Con `Promise.all` basta una richiesta fallita per perdere tutte e 10 le notizie. `Promise.allSettled` aspetta tutte le risposte e permette di tenere quelle riuscite.
+
+**Come si mantiene l'ordine originale?** Le richieste partono insieme e possono finire in ordine diverso, ma `Promise.allSettled` restituisce i risultati nell'ordine in cui sono state fatte. Ogni nuovo gruppo di 10 viene aggiunto in fondo alla lista.
 
 **Perché un solo caricamento alla volta?** Due richieste contemporanee potrebbero duplicare le notizie, oppure una risposta vecchia potrebbe sostituire quella nuova.
 
